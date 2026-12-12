@@ -1,0 +1,107 @@
+
+
+
+{
+    module: "MMM-MQTT",
+    position: "top_right",
+    header: "Sensores da Casa",
+    config: {
+        logging: false,
+        useWildcards: false,
+        mqttServers: [
+            {
+                address: "localhost",
+                port: "1883",
+                subscriptions: [
+                    {
+                        topic: "mirror/quarto",
+                        label: "Quarto (Temp)",
+                        suffix: "°C",
+                        jsonpointer: "/temperature",
+                        decimals: 1
+                    },
+                    {
+                        topic: "mirror/quarto",
+                        label: "Quarto (Hum)",
+                        suffix: "%",
+                        jsonpointer: "/humidity",
+                        decimals: 0
+                    },
+		    {
+			topic: "mirror/quarto",
+			label: "Quarto (Gas)",
+			suffix: "",
+			jsonpointer: "/gas",
+			decimals: 0
+		    },
+
+                    // --- CAIXA 2: SALA ---
+                    {
+                        topic: "mirror/sala",
+                        label: "Sala (Temp)",
+                        suffix: "°C",
+                        jsonpointer: "/temperature",
+                        decimals: 1
+                    },
+                    {
+                        topic: "mirror/sala",
+                        label: "Sala (Hum)",
+                        suffix: "%",
+                        jsonpointer: "/humidity",
+                        decimals: 0
+                    },
+		    {
+			topic: "mirror/sala",
+			label: "Sala (Gas)",
+			suffix: "",
+			jsonpointer: "/gas",
+			decimals: 0
+		    },
+
+                    // --- CAIXA 3: EXTERIOR (ou WC) ---
+                    {
+                        topic: "mirror/exterior",
+                        label: "Exterior (Temp)",
+                        suffix: "°C",
+                        jsonpointer: "/temperature",
+                        decimals: 1
+                    },
+                    {
+                        topic: "mirror/exterior",
+                        label: "Exterior (Hum)",
+                        suffix: "%",
+                        jsonpointer: "/humidity",
+                        decimals: 0
+                    }
+		    {
+			topic: "mirror/cozinha",
+			label: "Cozinha (Gas)",
+			suffix: "",
+			jsonpointer: "/gas",
+			decimals: 0
+		    }
+                ]
+            }
+        ]
+    }
+},
+{
+    module: "MMM-RedAlert",
+    config: {
+        maxTemp: 45.0,
+        maxHumidity: 85.0,
+        maxGas: 1000
+    }
+},
+{
+    module: "compliments",
+    position: "bottom_bar",
+    config: {
+        compliments: {
+            anytime: ["Pronto a passar todas as cadeiras!!"],
+            morning: ["Bom dia! Não te esqueças do Multímetro."],
+            afternoon: ["Boa tarde Sr. Engenheiro! Espero que tenha tido boas aulas"],
+            evening: ["Boa noite Sr. Engenheiro! Sonhe com Kirchhoff."]
+        }
+    }
+},

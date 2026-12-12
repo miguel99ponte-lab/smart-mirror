@@ -1,0 +1,16 @@
+html, body {
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  background: #000 !important;
+}
+
+body {
+  position: fixed !important;
+  top: 50vh !important;
+  left: 50vw !important;
+  width: calc(100vh - 80px) !important;
+  height: calc(100vw - 60px) !important;
+  box-sizing: border-box !important;
+  transform: translate(-50%, -50%) rotate(90deg) !important;
+}

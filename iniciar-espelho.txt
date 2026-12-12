@@ -1,0 +1,28 @@
+#!/bin/bash
+'export NVM_DIR="/home/hugow/.nvm"
+[ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"
+cd /home/hugow/MagicMirror
+pkill -f "serveronly" 2>/dev/null
+npm run server > /home/hugow/magicmirror.log 2>&1 &
+
+for i in {1..45}; do
+  if curl -s http://localhost:8080 | grep -q "MagicMirror"; then
+    sleep 8
+    break
+  fi
+  sleep 1
+done
+
+rm -rf /home/hugow/.cache/chromium
+python3 /home/hugow/detetor_cara.py > /home/hugow/detetor.log 2>&1 &
+unclutter -idle 1 -root &
+
+(
+  sleep 12
+  DISPLAY=:0 xdotool search --onlyvisible --class chromium windowactivate --sync key ctrl+r
+  sleep 8
+  DISPLAY=:0 xdotool search --onlyvisible --class chromium windowactivate --sync key ctrl+r
+) &
+
+chromium --kiosk --no-sandbox --disable-gpu --disable-software-rasterizer --disable-dev-shm-usage --password-store=basic --noerrdialogs --disable-infobars --disable-session-crashed-bubble --check-for-update-interval=31536000 http://localhost:8080
+'

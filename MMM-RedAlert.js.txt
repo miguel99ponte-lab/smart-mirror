@@ -1,0 +1,82 @@
+Module.register("MMM-RedAlert", {
+  defaults: {
+    maxTemp: 45.0,
+    maxHumidity: 85.0,
+    maxGas: 1000
+  },
+
+  start: function () {
+    this.leituras = {};
+    this.emPerigo = false;
+    this.piscarTimer = null;
+    this.visivel = false;
+    this.criarCamadaVermelha();
+    this.sendSocketNotification("INICIAR_ALERTA");
+  },
+
+  criarCamadaVermelha: function () {
+    let overlay = document.getElementById("red-alert-overlay");
+    if (!overlay) {
+      overlay = document.createElement("div");
+      overlay.id = "red-alert-overlay";
+      overlay.style.cssText =
+        "display:none; position:fixed; top:0; left:0; width:100vw; height:100vh; " +
+        "background-color:rgba(255,0,0,0.8); z-index:999999; pointer-events:none;";
+      document.body.appendChild(overlay);
+    }
+    return overlay;
+  },
+
+  getDom: function () {
+    this.criarCamadaVermelha();
+    return document.createElement("div");
+  },
+
+  socketNotificationReceived: function (notification, payload) {
+    if (notification === "DADOS_SENSOR" && payload && payload.dados) {
+      this.leituras[payload.topic] = payload.dados;
+      this.verificarPerigo();
+    }
+  },
+
+  verificarPerigo: function () {
+    const emPerigoAgora = Object.values(this.leituras).some((d) => {
+      return (
+        d.alerta === true ||
+        (typeof d.temperature === "number" && d.temperature > this.config.maxTemp) ||
+        (typeof d.humidity === "number" && d.humidity > this.config.maxHumidity) ||
+        (typeof d.gas === "number" && d.gas > this.config.maxGas)
+      );
+    });
+
+    if (emPerigoAgora) {
+      this.ativarAlerta();
+    } else {
+      this.desativarAlerta();
+    }
+  },
+
+  ativarAlerta: function () {
+    if (this.emPerigo) return;
+    this.emPerigo = true;
+    const overlay = this.criarCamadaVermelha();
+    overlay.style.display = "block";
+    this.piscarTimer = setInterval(() => {
+      this.visivel = !this.visivel;
+      overlay.style.opacity = this.visivel ? "0.85" : "0.15";
+    }, 500);
+  },
+
+  desativarAlerta: function () {
+    if (!this.emPerigo) return;
+    this.emPerigo = false;
+    if (this.piscarTimer) {
+      clearInterval(this.piscarTimer);
+      this.piscarTimer = null;
+    }
+    const overlay = document.getElementById("red-alert-overlay");
+    if (overlay) {
+      overlay.style.display = "none";
+    }
+  }
+});

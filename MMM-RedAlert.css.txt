@@ -1,0 +1,21 @@
+#red-alert-overlay {
+  display: none;
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  background-color: rgba(255, 0, 0, 0.75);
+  z-index: 99999;
+  pointer-events: none;
+}
+
+#red-alert-overlay.active {
+  display: block;
+  animation: piscarAlerta 0.8s infinite alternate;
+}
+
+@keyframes piscarAlerta {
+  from { opacity: 0.2; }
+  to { opacity: 0.9; }
+}

@@ -1,0 +1,30 @@
+const NodeHelper = require("node_helper");
+let mqtt;
+try {
+  mqtt = require("mqtt");
+} catch (e) {
+  mqtt = require("../MMM-MQTT/node_modules/mqtt");
+}
+
+module.exports = NodeHelper.create({
+  start: function () {
+    this.client = mqtt.connect("mqtt://localhost:1883");
+
+    this.client.on("connect", () => {
+      this.client.subscribe("mirror/#");
+    });
+
+    this.client.on("message", (topic, message) => {
+      try {
+        const dados = JSON.parse(message.toString());
+        this.sendSocketNotification("DADOS_SENSOR", { topic: topic, dados: dados });
+      } catch (e) {}
+    });
+  },
+
+  socketNotificationReceived: function (notification) {
+    if (notification === "INICIAR_ALERTA" && this.client && this.client.connected) {
+      this.client.subscribe("mirror/#");
+    }
+  }
+});

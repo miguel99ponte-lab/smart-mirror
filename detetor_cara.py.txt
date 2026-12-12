@@ -1,0 +1,86 @@
+import cv2
+import numpy as np
+import urllib.request
+import time
+import subprocess
+import os
+import glob
+
+STREAM_URL = "http://meter aqui Ip da Camrea/stream"
+TEMPO_ESPERA_SEGUNDOS = 60
+
+os.environ["DISPLAY"] = ":0"
+
+def espelho_esta_aberto():
+    res = subprocess.run(["pgrep", "-f", "chromium"], stdout=subprocess.DEVNULL)
+    return res.returncode == 0
+
+def controlar_hdmi(ligar):
+    if ligar:
+        subprocess.run(["xset", "-display", ":0", "dpms", "force", "on"], check=False)
+        subprocess.run(["xset", "-display", ":0", "s", "reset"], check=False)
+        print("Monitor LIGADO", flush=True)
+    else:
+        subprocess.run(["xset", "-display", ":0", "+dpms"], check=False)
+        subprocess.run(["xset", "-display", ":0", "dpms", "force", "off"], check=False)
+        print("Monitor DESLIGADO (1 min sem rosto)", flush=True)
+
+ficheiros_xml = glob.glob("/usr/**/haarcascade_frontalface_default.xml", recursive=True)
+face_cascade = cv2.CascadeClassifier(ficheiros_xml[0])
+print(f"Modelo carregado de: {ficheiros_xml[0]}", flush=True)
+
+monitor_ligado = True
+ultima_detecao = time.time()
+
+while True:
+    try:
+        print(f"A ligar a camara em {STREAM_URL}...", flush=True)
+        stream = urllib.request.urlopen(STREAM_URL, timeout=65)
+        bytes_dados = b""
+
+        while True:
+            pedaco = stream.read(4096)
+            if not pedaco:
+                break
+            bytes_dados += pedaco
+            inicio = bytes_dados.find(b"\xff\xd8")
+            fim = bytes_dados.find(b"\xff\xd9")
+
+            if inicio != -1 and fim != -1 and fim > inicio:
+                jpg = bytes_dados[inicio:fim + 2]
+                bytes_dados = bytes_dados[fim + 2:]
+
+                frame = cv2.imdecode(np.frombuffer(jpg, dtype=np.uint8), cv2.IMREAD_COLOR)
+                if frame is None:
+                    continue
+
+                gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
+                faces = face_cascade.detectMultiScale(gray, scaleFactor=1.2, minNeighbors=5, minSize=(40, 40))
+
+                agora = time.time()
+
+                if not espelho_esta_aberto():
+                    if not monitor_ligado:
+                        controlar_hdmi(True)
+                        monitor_ligado = True
+                    ultima_detecao = agora
+                    estado = "Rosto DETETADO" if len(faces) > 0 else "Sem rosto"
+                    print(f"[Modo Programacao - Ecra fixo] {estado}", flush=True)
+                    continue
+
+                if len(faces) > 0:
+                    ultima_detecao = agora
+                    if not monitor_ligado:
+                        controlar_hdmi(True)
+                        monitor_ligado = True
+                    print("Rosto DETETADO (Monitor ativo)", flush=True)
+                else:
+                    if monitor_ligado and (agora - ultima_detecao >= TEMPO_ESPERA_SEGUNDOS):
+                        controlar_hdmi(False)
+                        monitor_ligado = False
+                    else:
+                        print("Sem rosto (a aguardar temporizador)", flush=True)
+
+    except Exception as e:
+        print(f"A aguardar nova ligacao a camara... ({e})", flush=True)
+        time.sleep(5)
